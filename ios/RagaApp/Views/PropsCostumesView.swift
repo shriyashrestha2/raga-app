@@ -32,6 +32,8 @@ struct PropsCostumesView: View {
             }
             .padding(16)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color("AppBackground"))
         .navigationTitle("Props & Costumes")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -155,11 +157,9 @@ private struct BudgetSummaryCard: View {
                 }
             }
         }
-        .padding(14)
+        .padding(Layout.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .cardStyle()
     }
 }
 
@@ -177,10 +177,8 @@ private struct BudgetLineRow: View {
                 Text("—").font(.subheadline).foregroundStyle(.tertiary)
             }
         }
-        .padding(14)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .padding(Layout.cardPadding)
+        .cardStyle()
     }
 }
 
@@ -247,11 +245,9 @@ private struct PropCostumeDetailView: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                .padding(14)
+                .padding(Layout.cardPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemGroupedBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+                .cardStyle()
 
                 Button {
                     showingAssign = true
@@ -264,6 +260,8 @@ private struct PropCostumeDetailView: View {
             }
             .padding(16)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color("AppBackground"))
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingAssign) {

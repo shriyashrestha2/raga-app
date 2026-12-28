@@ -94,7 +94,7 @@ final class AppState: ObservableObject {
             updates = fetchedUpdates
             calendarEvents = fetchedCalendar
             await loadPractices()
-            await loadVideos()
+            if FeatureFlags.videos { await loadVideos() }
         } catch {
             errorMessage = error.localizedDescription
         }

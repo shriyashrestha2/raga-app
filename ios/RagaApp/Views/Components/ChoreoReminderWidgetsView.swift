@@ -12,7 +12,7 @@ struct ChoreoReminderWidgetsView: View {
     private var open: [ChoreoReminderItem] { reminders.filter { !$0.resolved } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 6) {
                 Image(systemName: "shield.lefthalf.filled")
                     .foregroundStyle(Color("AccentColor"))
@@ -37,7 +37,7 @@ struct ChoreoReminderWidgetsView: View {
                                 .foregroundStyle(Color("AccentColor"))
                                 .frame(width: 20)
                             Text(reminder.label)
-                                .font(.caption)
+                                .font(.subheadline)
                                 .foregroundStyle(.primary)
                             Spacer()
                             Image(systemName: "checkmark.circle")
@@ -48,10 +48,10 @@ struct ChoreoReminderWidgetsView: View {
                 }
             }
         }
-        .padding(14)
+        .padding(Layout.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color("AccentColor").opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color("AccentColor").opacity(0.15)))
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .task { await load() }
     }
 

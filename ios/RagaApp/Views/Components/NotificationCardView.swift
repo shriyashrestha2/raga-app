@@ -33,7 +33,7 @@ struct NotificationCardView: View {
             HStack(alignment: .center, spacing: 12) {
                 avatar
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 6) {
                         if item.isAnnouncement {
                             Image(systemName: "bell.fill")
@@ -75,17 +75,14 @@ struct NotificationCardView: View {
 
                 action
             }
-            .padding(14)
+            .padding(Layout.cardPadding)
         }
         // Opacity dims only this content layer, applied before .background()
         // so the card's own background stays fully opaque — otherwise it
         // would let whatever sits behind it in the feed (SwipeToDismissView's
         // green "Clear" reveal) show through a translucent card.
         .opacity(isCompletedTask ? 0.55 : 1)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.05), radius: 6, y: 2)
+        .cardStyle()
     }
 
     private var avatar: some View {

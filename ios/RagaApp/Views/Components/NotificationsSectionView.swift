@@ -59,14 +59,15 @@ struct NotificationsSectionView: View {
         return categoryFilteredItems.filter { calendar.isDate($0.sortDate, inSameDayAs: selectedDate) }
     }
 
-    /// The practice (if any) on the selected day — shown as its own card
+    /// Every session on the selected day (a Props Day can share a date with a
+    /// regular practice) — each shown as its own card
     /// alongside that day's notifications, reusing Practice's own RSVP
     /// rather than a separate synthesized reminder, so there's only ever one
     /// RSVP count per practice.
-    private var selectedDatePractice: PracticeItem? {
-        guard let selectedDate else { return nil }
+    private var selectedDatePractices: [PracticeItem] {
+        guard let selectedDate else { return [] }
         let calendar = Calendar.current
-        return appState.practices.first { calendar.isDate($0.date, inSameDayAs: selectedDate) }
+        return appState.practices.filter { calendar.isDate($0.date, inSameDayAs: selectedDate) }
     }
 
     /// CalendarEvents (Finance/Production/Captains/Social/Logistics) on the
@@ -104,7 +105,7 @@ struct NotificationsSectionView: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 20) {
             if appState.role == .captain, let userId = appState.currentUserId {
                 ChoreoReminderWidgetsView(userId: userId)
             }
@@ -115,7 +116,7 @@ struct NotificationsSectionView: View {
                 selectedDayBanner(selectedDate)
             }
 
-            if let practice = selectedDatePractice {
+            ForEach(selectedDatePractices) { practice in
                 PracticeCardView(
                     practice: practice,
                     role: appState.role,
@@ -137,7 +138,7 @@ struct NotificationsSectionView: View {
                 }
             }
 
-            if filteredItems.isEmpty && selectedDatePractice == nil && selectedDateEvents.isEmpty && !store.isLoading {
+            if filteredItems.isEmpty && selectedDatePractices.isEmpty && selectedDateEvents.isEmpty && !store.isLoading {
                 EmptyStateView(
                     icon: "bell.fill",
                     title: selectedDate != nil ? "Nothing on this day" : "No notifications",
@@ -149,7 +150,7 @@ struct NotificationsSectionView: View {
                     actionTitle: nil
                 ) {}
             } else if !filteredItems.isEmpty {
-                VStack(spacing: 20) {
+                VStack(spacing: Layout.sectionSpacing) {
                     ForEach(dateGroups) { group in
                         VStack(alignment: .leading, spacing: 12) {
                             dateHeader(group.date)
@@ -285,9 +286,7 @@ private struct CalendarEventRowView: View {
             }
             Spacer()
         }
-        .padding(12)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .padding(Layout.cardPadding)
+        .cardStyle()
     }
 }

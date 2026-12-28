@@ -192,7 +192,7 @@ struct ChatView: View {
                 }
                 .disabled(pendingAttachments.count >= maxAttachments)
 
-                if appState.capabilities?.aiAssistant.canAccess == true {
+                if FeatureFlags.aiAssistant && appState.capabilities?.aiAssistant.canAccess == true {
                     Button {
                         showAIAssistant = true
                     } label: {

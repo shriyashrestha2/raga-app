@@ -17,7 +17,7 @@ struct RoundupView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 12) {
+            LazyVStack(spacing: Layout.sectionSpacing) {
                 MiniCalendarView(
                     events: appState.calendarEvents,
                     practices: appState.practices,
@@ -26,7 +26,7 @@ struct RoundupView: View {
                 )
                 NotificationsSectionView(store: notificationsStore, selectedDate: $selectedDate)
             }
-            .padding(16)
+            .padding(Layout.screenPadding)
         }
         .refreshable { await appState.loadAll() }
         .sheet(isPresented: $showingNewReminder) {

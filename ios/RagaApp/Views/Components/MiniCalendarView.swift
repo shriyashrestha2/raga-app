@@ -26,13 +26,7 @@ struct MiniCalendarView: View {
     let onAddNotification: () -> Void
 
     @State private var viewMode: CalendarViewMode = .month
-    @State private var currentDate: Date = {
-        var components = DateComponents()
-        components.year = 2026
-        components.month = 10
-        components.day = 1
-        return Calendar.current.date(from: components) ?? Date()
-    }()
+    @State private var currentDate = Date()
 
     private let calendar = Calendar.current
     private let weekdaySymbols = ["S", "M", "T", "W", "T", "F", "S"]
@@ -54,7 +48,7 @@ struct MiniCalendarView: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 18) {
             Picker("View", selection: $viewMode) {
                 ForEach(CalendarViewMode.allCases) { Text($0.label).tag($0) }
             }
@@ -66,15 +60,9 @@ struct MiniCalendarView: View {
             case .week: weekView
             case .month: monthView
             }
-
-            Divider()
-            legend
         }
-        .padding(16)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
+        .padding(Layout.cardPadding)
+        .cardStyle()
     }
 
     // MARK: - Header
@@ -95,7 +83,7 @@ struct MiniCalendarView: View {
     private var header: some View {
         HStack {
             Text(headerTitle)
-                .font(.subheadline.bold())
+                .font(.headline)
             Spacer()
             HStack(spacing: 10) {
                 Button("Today") { withAnimation { currentDate = Date() } }
@@ -146,7 +134,7 @@ struct MiniCalendarView: View {
 
     private func summaryEntries(on date: Date) -> [DaySummaryEntry] {
         var entries = events(on: date).map { DaySummaryEntry(id: $0.id, category: $0.category, label: $0.label) }
-        if let practice = practices.first(where: { calendar.isDate($0.date, inSameDayAs: date) }) {
+        for practice in practices where calendar.isDate(practice.date, inSameDayAs: date) {
             entries.append(DaySummaryEntry(id: "practice-\(practice.id)", category: .practice, label: practice.focus))
         }
         return entries
@@ -179,7 +167,7 @@ struct MiniCalendarView: View {
                 }
             }
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 12) {
                 ForEach(Array(monthDays.enumerated()), id: \.offset) { _, date in
                     if let date {
                         let isToday = calendar.isDateInToday(date)
@@ -261,21 +249,6 @@ struct MiniCalendarView: View {
     }
 
     // MARK: - Shared
-
-    private let legendOrder: [CalendarCategory] = [.captains, .production, .finance, .logistics, .social, .practice]
-
-    private var legend: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
-            ForEach(legendOrder, id: \.self) { category in
-                HStack(spacing: 6) {
-                    Circle().fill(category.color).frame(width: 8, height: 8)
-                    Text(category.label)
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
 
     private func events(on date: Date) -> [CalendarEventItem] {
         events.filter { calendar.isDate($0.date, inSameDayAs: date) }

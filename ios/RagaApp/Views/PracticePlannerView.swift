@@ -30,6 +30,8 @@ struct PracticePlannerView: View {
             }
             .padding(16)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color("AppBackground"))
         .navigationTitle("Practice Planner")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -75,10 +77,8 @@ private struct PlanSummaryCard: View {
             Spacer()
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
         }
-        .padding(14)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .padding(Layout.cardPadding)
+        .cardStyle()
     }
 }
 
@@ -97,6 +97,8 @@ private struct PracticePlanDetailView: View {
             }
             .padding(16)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color("AppBackground"))
         .navigationTitle(plan.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

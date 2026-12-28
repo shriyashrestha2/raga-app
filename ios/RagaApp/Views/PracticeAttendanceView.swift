@@ -40,6 +40,7 @@ struct PracticeAttendanceDashboardView: View {
     @State private var isLoading = false
     @State private var search = ""
     @State private var filter: StatusFilter = .all
+    @State private var confirmingMarkAll = false
 
     private var sortedPractices: [PracticeItem] {
         appState.practices.sorted { $0.date < $1.date }
@@ -54,10 +55,6 @@ struct PracticeAttendanceDashboardView: View {
     private var late: Int { records.filter { $0.status == .late }.count }
     private var marked: Int { records.filter { $0.status != nil }.count }
     private var unmarked: Int { records.count - marked }
-    private var presentRate: Double {
-        marked == 0 ? 0 : Double(present) / Double(marked) * 100
-    }
-
     private var visibleRecords: [PracticeAttendanceRecord] {
         records.filter { record in
             let matchesFilter: Bool
@@ -75,10 +72,6 @@ struct PracticeAttendanceDashboardView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-
             if sortedPractices.isEmpty {
                 Spacer()
                 EmptyStateView(icon: "checklist", title: "No practices yet", message: "Attendance shows up here once practices are scheduled.")
@@ -86,8 +79,12 @@ struct PracticeAttendanceDashboardView: View {
                 Spacer()
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 8) {
-                        if visibleRecords.isEmpty {
+                    header
+                        .padding(.horizontal, Layout.screenPadding)
+                        .padding(.top, Layout.screenPadding)
+
+                    LazyVStack(spacing: 12) {
+                        if visibleRecords.isEmpty && !isLoading {
                             Text("No people match this filter.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -100,10 +97,12 @@ struct PracticeAttendanceDashboardView: View {
                             }
                         }
                     }
-                    .padding(16)
+                    .padding(Layout.screenPadding)
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color("AppBackground"))
         .navigationTitle("Attendance")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -111,43 +110,49 @@ struct PracticeAttendanceDashboardView: View {
             await loadRecords()
         }
         .onChange(of: selectedPracticeId) { _, _ in
+            // Clear first so the previous session's statuses can't be tapped
+            // and saved against the newly selected one while it loads.
+            records = []
             Task { await loadRecords() }
+        }
+        .onChange(of: appState.practices.count) { _, _ in
+            if selectedPracticeId == nil { selectedPracticeId = defaultPracticeId }
+        }
+        .confirmationDialog(
+            "Mark everyone present?",
+            isPresented: $confirmingMarkAll,
+            titleVisibility: .visible
+        ) {
+            Button("Mark All Present", role: .destructive) { Task { await markAll(.present) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This replaces the \(absent + late) absent/late mark\(absent + late == 1 ? "" : "s") already recorded for this session.")
         }
         .refreshable { await loadRecords() }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Practice Sessions")
-                        .font(.caption.bold())
-                        .foregroundStyle(.secondary)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(sortedPractices) { practice in
-                                SessionTabView(
-                                    label: sessionLabel(for: practice.date),
-                                    isSelected: practice.id == selectedPracticeId
-                                ) {
-                                    selectedPracticeId = practice.id
-                                }
+        VStack(alignment: .leading, spacing: 20) {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(sortedPractices) { practice in
+                            SessionTabView(
+                                label: sessionLabel(for: practice.date),
+                                isSelected: practice.id == selectedPracticeId
+                            ) {
+                                selectedPracticeId = practice.id
                             }
+                            .id(practice.id)
                         }
                     }
                 }
-                Spacer(minLength: 8)
-                Button {
-                    Task { await markAll(.present) }
-                } label: {
-                    Text("Mark All")
-                        .font(.caption.bold())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(Color("AccentColor"), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                // The default is the most recent session, which sits
+                // off-screen once there are more than a few.
+                .onChange(of: selectedPracticeId, initial: true) { _, id in
+                    guard let id else { return }
+                    withAnimation { proxy.scrollTo(id, anchor: .center) }
                 }
-                .disabled(selectedPracticeId == nil)
             }
 
             statsCard
@@ -155,35 +160,41 @@ struct PracticeAttendanceDashboardView: View {
             searchField
 
             filterPills
+
+            HStack {
+                Text("Members").font(.title3.bold())
+                Spacer()
+                Button("Mark All Present") {
+                    if absent + late > 0 {
+                        confirmingMarkAll = true
+                    } else {
+                        Task { await markAll(.present) }
+                    }
+                }
+                .font(.subheadline.weight(.semibold))
+                .disabled(selectedPracticeId == nil || records.isEmpty)
+            }
+            .padding(.top, 4)
         }
     }
 
     private var statsCard: some View {
-        HStack(spacing: 16) {
-            CircleProgressView(pct: presentRate)
-
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                statTile(label: "Present", value: present, color: .green)
-                statTile(label: "Absent", value: absent, color: Color("AccentColor"))
-                statTile(label: "Late", value: late, color: .orange)
-                statTile(label: "Unmarked", value: unmarked, color: .secondary)
-            }
+        HStack(spacing: 0) {
+            statTile(label: "Present", value: present, color: .green)
+            statTile(label: "Absent", value: absent, color: Color("AccentColor"))
+            statTile(label: "Late", value: late, color: .orange)
+            statTile(label: "Unmarked", value: unmarked, color: .secondary)
         }
-        .padding(16)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .padding(.vertical, Layout.cardPadding)
+        .cardStyle()
     }
 
     private func statTile(label: String, value: Int, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text("\(value)").font(.headline.bold()).foregroundStyle(color)
-            Text(label).font(.caption2).foregroundStyle(color.opacity(0.8))
+        VStack(spacing: 4) {
+            Text("\(value)").font(.title2.bold()).foregroundStyle(color)
+            Text(label).font(.caption).foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .frame(maxWidth: .infinity)
     }
 
     private var searchField: some View {
@@ -194,9 +205,7 @@ struct PracticeAttendanceDashboardView: View {
         .font(.subheadline)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .cardStyle()
     }
 
     private var filterPills: some View {
@@ -254,29 +263,49 @@ struct PracticeAttendanceDashboardView: View {
         guard let practiceId = selectedPracticeId, let userId = appState.currentUserId else { return }
         isLoading = true
         defer { isLoading = false }
-        if let result = try? await APIClient.shared.fetchPracticeAttendance(practiceId: practiceId, userId: userId) {
+        do {
+            let result = try await APIClient.shared.fetchPracticeAttendance(practiceId: practiceId, userId: userId)
+            // Another session may have been picked while this was in flight.
+            guard practiceId == selectedPracticeId else { return }
             records = result.records
+        } catch {
+            report(error)
         }
     }
 
     private func cycleStatus(_ record: PracticeAttendanceRecord) async {
         guard let practiceId = selectedPracticeId, let userId = appState.currentUserId else { return }
-        let order: [AttendanceStatus?] = [nil, .present, .absent, .late]
-        let currentIndex = order.firstIndex(of: record.status) ?? 0
-        let next = order[(currentIndex + 1) % order.count]
-
-        guard let next else {
-            await loadRecords()
-            return
+        // Late wraps back to Present: the server has no "unmark", so stopping
+        // there would leave a mis-tap impossible to correct.
+        let next: AttendanceStatus
+        switch record.status {
+        case .present: next = .absent
+        case .absent: next = .late
+        case .late, .excused, nil: next = .present
         }
-        try? await APIClient.shared.markPracticeAttendance(practiceId: practiceId, targetUserId: record.userId, status: next, userId: userId)
+        do {
+            try await APIClient.shared.markPracticeAttendance(practiceId: practiceId, targetUserId: record.userId, status: next, userId: userId)
+        } catch {
+            report(error)
+        }
         await loadRecords()
     }
 
     private func markAll(_ status: AttendanceStatus) async {
         guard let practiceId = selectedPracticeId, let userId = appState.currentUserId else { return }
-        try? await APIClient.shared.markAllPracticeAttendance(practiceId: practiceId, status: status, userId: userId)
+        do {
+            try await APIClient.shared.markAllPracticeAttendance(practiceId: practiceId, status: status, userId: userId)
+        } catch {
+            report(error)
+        }
         await loadRecords()
+    }
+
+    /// Surfaces through RootView's app-wide alert. Leaving the screen cancels
+    /// in-flight loads, which isn't something to alert about.
+    private func report(_ error: Error) {
+        if error is CancellationError || (error as? URLError)?.code == .cancelled { return }
+        appState.errorMessage = error.localizedDescription
     }
 }
 
@@ -292,27 +321,8 @@ private struct SessionTabView: View {
                 .foregroundStyle(isSelected ? .white : .secondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(isSelected ? Color.black : Color(.tertiarySystemFill), in: Capsule())
+                .background(isSelected ? Color("AccentColor") : Color(.tertiarySystemFill), in: Capsule())
         }
-    }
-}
-
-private struct CircleProgressView: View {
-    let pct: Double
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(Color(.tertiarySystemFill), lineWidth: 7)
-            Circle()
-                .trim(from: 0, to: min(max(pct / 100, 0), 1))
-                .stroke(Color("AccentColor"), style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            VStack(spacing: 0) {
-                Text("\(Int(pct.rounded()))%").font(.subheadline.bold())
-                Text("rate").font(.caption2).foregroundStyle(.secondary)
-            }
-        }
-        .frame(width: 72, height: 72)
     }
 }
 
@@ -353,10 +363,8 @@ private struct PracticeAttendanceRowView: View {
                     .background(record.status == nil ? Color(.tertiarySystemFill) : statusColor, in: Capsule())
             }
         }
-        .padding(12)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .padding(14)
+        .cardStyle()
     }
 }
 
@@ -371,7 +379,7 @@ struct PracticeAttendanceListView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 10) {
+            LazyVStack(spacing: 12) {
                 if sortedPractices.isEmpty {
                     EmptyStateView(icon: "checklist", title: "No practices yet", message: "Your attendance will show up here once practices are scheduled.")
                         .padding(.top, 40)
@@ -381,8 +389,9 @@ struct PracticeAttendanceListView: View {
                     }
                 }
             }
-            .padding(16)
+            .padding(Layout.screenPadding)
         }
+        .background(Color("AppBackground"))
         .navigationTitle("Attendance")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await appState.loadPractices() }
@@ -437,8 +446,6 @@ private struct PracticeAttendanceHistoryRow: View {
                 .padding(.trailing, 12)
         }
         .frame(minHeight: 64)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .cardStyle()
     }
 }

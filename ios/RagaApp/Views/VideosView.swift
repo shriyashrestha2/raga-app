@@ -48,6 +48,13 @@ struct VideosView: View {
 
             ScrollView {
                 LazyVStack(spacing: 12) {
+                    if appState.videos.isEmpty && !appState.isLoading {
+                        EmptyStateView(
+                            icon: "play.rectangle",
+                            title: "No videos yet",
+                            message: "Practice and performance videos will show up here once uploaded."
+                        )
+                    }
                     ForEach(appState.videos) { video in
                         VideoCardView(video: video)
                     }

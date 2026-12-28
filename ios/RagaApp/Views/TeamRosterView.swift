@@ -28,14 +28,14 @@ struct TeamRosterView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 20) {
+            LazyVStack(alignment: .leading, spacing: Layout.sectionSpacing) {
                 teamInfoCard
 
                 if appState.users.isEmpty {
                     EmptyStateView(icon: "person.3", title: "No roster yet", message: "Team members will show up here once added.")
                 } else {
                     ForEach(groupedMembers, id: \.role) { group in
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 12) {
                             Text(group.role.label.uppercased())
                                 .font(.caption2.bold())
                                 .foregroundStyle(.secondary)
@@ -48,8 +48,9 @@ struct TeamRosterView: View {
                     }
                 }
             }
-            .padding(16)
+            .padding(Layout.screenPadding)
         }
+        .background(Color("AppBackground"))
         .navigationTitle("Team Roster")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
@@ -96,9 +97,7 @@ struct TeamRosterView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .cardStyle()
     }
 
     @ViewBuilder

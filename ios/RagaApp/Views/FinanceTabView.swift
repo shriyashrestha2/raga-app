@@ -55,7 +55,7 @@ struct FinanceTabView: View {
                 }
             }
         }
-        .onChange(of: appState.capabilities?.fundraising.canViewAny) { _, canView in
+        .onChange(of: appState.capabilities?.fundraising.canViewAny, initial: true) { _, canView in
             if subTab == .fundraising && canView != true { subTab = .quotas }
         }
     }

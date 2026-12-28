@@ -71,9 +71,7 @@ struct VideoCardView: View {
             }
         }
         .buttonStyle(.plain)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .cardStyle()
         .fullScreenCover(isPresented: $isPlaying) {
             if let url = video.resolvedURL {
                 VideoPlayerView(url: url)

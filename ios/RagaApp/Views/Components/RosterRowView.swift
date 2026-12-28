@@ -46,10 +46,8 @@ struct RosterRowView: View {
                     .foregroundStyle(.tertiary)
             }
         }
-        .padding(12)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .padding(14)
+        .cardStyle()
         .contentShape(Rectangle())
     }
 

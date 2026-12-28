@@ -32,7 +32,7 @@ struct NewUpdateSheet: View {
                     TextField("What's the update?", text: $content, axis: .vertical)
                         .lineLimit(3...6)
 
-                    if appState.capabilities?.aiAssistant.canAccess == true {
+                    if FeatureFlags.aiAssistant && appState.capabilities?.aiAssistant.canAccess == true {
                         Button {
                             showAIAssistant = true
                         } label: {

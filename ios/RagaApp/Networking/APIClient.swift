@@ -110,9 +110,23 @@ final class APIClient {
     private static func validate(_ response: URLResponse, data: Data) throws {
         guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
-            let message = String(data: data, encoding: .utf8) ?? "HTTP \(http.statusCode)"
-            throw APIError.server(message)
+            throw APIError.server(errorMessage(from: data) ?? "Something went wrong (HTTP \(http.statusCode)).")
         }
+    }
+
+    /// The backend replies `{ "error": "text" }`, or for validation failures
+    /// `{ "error": { "formErrors": [...], "fieldErrors": { field: [...] } } }`.
+    /// Pulls out the human-readable part so alerts never show raw JSON.
+    private static func errorMessage(from data: Data) -> String? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        if let message = json["error"] as? String { return message }
+        guard let details = json["error"] as? [String: Any] else { return nil }
+        let formErrors = details["formErrors"] as? [String] ?? []
+        let fieldErrors = (details["fieldErrors"] as? [String: [String]] ?? [:])
+            .sorted { $0.key < $1.key }
+            .flatMap(\.value)
+        let messages = formErrors + fieldErrors
+        return messages.isEmpty ? nil : messages.joined(separator: "\n")
     }
 
     func fetchUsers() async throws -> [AppUser] {

@@ -56,10 +56,8 @@ struct FundraisingSectionView: View {
                         .foregroundStyle(Color("AccentColor"))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .background(Color(.secondarySystemGroupedBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+                .padding(Layout.cardPadding)
+                .cardStyle()
 
                 FundingBreakdownChart(slices: bySource)
 

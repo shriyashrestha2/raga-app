@@ -4,6 +4,17 @@ enum AppTab: String, CaseIterable, Identifiable {
     case roundup, practice, chat, videos, team
     var id: String { rawValue }
 
+    /// Tabs whose feature is switched on — see FeatureFlags.
+    static var visible: [AppTab] {
+        allCases.filter {
+            switch $0 {
+            case .chat: return FeatureFlags.chat
+            case .videos: return FeatureFlags.videos
+            default: return true
+            }
+        }
+    }
+
     var title: String {
         switch self {
         case .roundup: return "Roundup"
@@ -130,7 +141,7 @@ private struct TopHeaderView: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
-        .padding(.bottom, 20)
+        .padding(.bottom, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color("AccentColor").ignoresSafeArea(edges: .top))
         .confirmationDialog("Log out of RU RAGA?", isPresented: $showingLogOutConfirm, titleVisibility: .visible) {
@@ -148,7 +159,7 @@ private struct BottomNavView: View {
 
     var body: some View {
         HStack {
-            ForEach(AppTab.allCases) { item in
+            ForEach(AppTab.visible) { item in
                 Button {
                     tab = item
                 } label: {

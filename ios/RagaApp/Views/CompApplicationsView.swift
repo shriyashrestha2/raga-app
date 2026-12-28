@@ -47,6 +47,8 @@ struct CompApplicationsView: View {
                 .refreshable { await load() }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color("AppBackground"))
         .navigationTitle("Comp Applications")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

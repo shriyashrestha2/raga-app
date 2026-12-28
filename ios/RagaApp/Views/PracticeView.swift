@@ -9,30 +9,42 @@ struct PracticeView: View {
     private var canCreatePractice: Bool { appState.capabilities?.practices.canCreatePractice == true }
     private var canCreatePropsDay: Bool { appState.capabilities?.practices.canCreatePropsDay == true }
 
+    /// Today's sessions count as upcoming all day, so one doesn't jump to
+    /// "Past" the moment it starts.
+    private var startOfToday: Date { Calendar.current.startOfDay(for: Date()) }
+
+    private var upcoming: [PracticeItem] {
+        appState.practices.filter { $0.date >= startOfToday }.sorted { $0.date < $1.date }
+    }
+
+    private var past: [PracticeItem] {
+        appState.practices.filter { $0.date < startOfToday }.sorted { $0.date > $1.date }
+    }
+
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 12) {
-                if canCreatePractice || canCreatePropsDay {
-                    newSessionHeader
-                }
-                if appState.role == .captain {
-                    CaptainBannerView()
-                }
-                ForEach(appState.practices) { practice in
-                    PracticeCardView(
-                        practice: practice,
-                        role: appState.role,
-                        onYes: {
-                            Task { await appState.submitRsvp(practiceId: practice.id, response: .yes, reason: nil) }
-                        },
-                        onNo: {
-                            reason = ""
-                            decliningPracticeId = practice.id
-                        }
+            LazyVStack(spacing: Layout.cardSpacing) {
+                upcomingHeader
+                if upcoming.isEmpty && !appState.isLoading {
+                    EmptyStateView(
+                        icon: "calendar",
+                        title: "No upcoming practices",
+                        message: canCreatePractice || canCreatePropsDay
+                            ? "Tap + to schedule the next one."
+                            : "New sessions will show up here once they're scheduled."
                     )
                 }
+                ForEach(upcoming) { card(for: $0) }
+
+                if !past.isEmpty {
+                    Text("Past")
+                        .font(.title3.bold())
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, Layout.sectionSpacing - Layout.cardSpacing)
+                    ForEach(past) { card(for: $0) }
+                }
             }
-            .padding(16)
+            .padding(Layout.screenPadding)
         }
         .refreshable { await appState.loadPractices() }
         .sheet(isPresented: Binding(
@@ -54,47 +66,41 @@ struct PracticeView: View {
         }
     }
 
-    /// Right-aligned "+" affordance mirroring MiniCalendarView's inline
-    /// accent-circle button — this tab has no NavigationStack/toolbar of its
-    /// own (see RootView.swift), so it can't use a system toolbar item.
-    private var newSessionHeader: some View {
-        HStack {
-            Spacer()
-            Button {
-                showingNewPractice = true
-            } label: {
-                Image(systemName: "plus")
-                    .font(.caption.bold())
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(Color("AccentColor"), in: Circle())
+    private func card(for practice: PracticeItem) -> some View {
+        PracticeCardView(
+            practice: practice,
+            role: appState.role,
+            onYes: {
+                Task { await appState.submitRsvp(practiceId: practice.id, response: .yes, reason: nil) }
+            },
+            onNo: {
+                reason = ""
+                decliningPracticeId = practice.id
             }
-            .buttonStyle(.plain)
-            .shadow(color: Color("AccentColor").opacity(0.35), radius: 4, y: 2)
-        }
+        )
     }
-}
 
-private struct CaptainBannerView: View {
-    var body: some View {
+    /// This tab has no NavigationStack/toolbar of its own (see RootView.swift),
+    /// so the "+" sits inline with the section title.
+    private var upcomingHeader: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Captain View")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(Color("AccentColor"))
-                Text("Full RSVP counts visible")
-                    .font(.caption)
-                    .foregroundStyle(Color("AccentColor").opacity(0.7))
-            }
+            Text("Upcoming").font(.title3.bold())
             Spacer()
-            Image(systemName: "shield.fill")
-                .foregroundStyle(Color("AccentColor").opacity(0.5))
-                .font(.title2)
+            if canCreatePractice || canCreatePropsDay {
+                Button {
+                    showingNewPractice = true
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(Color("AccentColor"), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("New session")
+            }
         }
-        .padding(16)
-        .background(Color("AccentColor").opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color("AccentColor").opacity(0.15)))
+        .frame(minHeight: 36)
     }
 }
 

@@ -5,6 +5,7 @@ struct PracticeView: View {
     @State private var decliningPracticeId: String?
     @State private var reason: String = ""
     @State private var showingNewPractice = false
+    @State private var editingPractice: PracticeItem?
 
     private var canCreatePractice: Bool { appState.capabilities?.practices.canCreatePractice == true }
     private var canCreatePropsDay: Bool { appState.capabilities?.practices.canCreatePropsDay == true }
@@ -59,6 +60,11 @@ struct PracticeView: View {
                 }
             }
         }
+        .sheet(item: $editingPractice) { practice in
+            NewPracticeSheet(existing: practice, canCreatePractice: canCreatePractice, canCreatePropsDay: canCreatePropsDay) { date, location, focus, reminder, _ in
+                Task { await appState.updatePractice(id: practice.id, date: date, location: location, focus: focus, reminder: reminder) }
+            }
+        }
         .sheet(isPresented: $showingNewPractice) {
             NewPracticeSheet(canCreatePractice: canCreatePractice, canCreatePropsDay: canCreatePropsDay) { date, location, focus, reminder, kind in
                 Task { await appState.createPractice(date: date, location: location, focus: focus, reminder: reminder, kind: kind) }
@@ -76,7 +82,9 @@ struct PracticeView: View {
             onNo: {
                 reason = ""
                 decliningPracticeId = practice.id
-            }
+            },
+            onEdit: { editingPractice = practice },
+            onDelete: { Task { await appState.deletePractice(id: practice.id) } }
         )
     }
 
@@ -143,11 +151,13 @@ struct RsvpReasonSheet: View {
     }
 }
 
-/// New-session form shared by both kinds. Captains (who can create either)
+/// Session form shared by both kinds, for creating and (with `existing`)
+/// editing; a session's kind is fixed once created. Captains (who can create either)
 /// get a kind picker; Production (Props Day only) skips straight to a
 /// Props-Day-labeled form with no picker — mirrors NewFineEntrySheet/
 /// NewVideoSheet's "sheet takes an onCreate closure" convention.
 struct NewPracticeSheet: View {
+    var existing: PracticeItem? = nil
     let canCreatePractice: Bool
     let canCreatePropsDay: Bool
     let onCreate: (_ date: Date, _ location: String, _ focus: String, _ reminder: String?, _ kind: PracticeKind) -> Void
@@ -159,7 +169,13 @@ struct NewPracticeSheet: View {
     @State private var focus: String = ""
     @State private var reminder: String = ""
 
-    private var showsKindPicker: Bool { canCreatePractice && canCreatePropsDay }
+    private var showsKindPicker: Bool { existing == nil && canCreatePractice && canCreatePropsDay }
+
+    private var sheetTitle: String {
+        if let existing { return "Edit \(existing.kind.label)" }
+        if showsKindPicker { return "New Session" }
+        return canCreatePropsDay ? "New Props Day" : "New Practice"
+    }
 
     private var isValid: Bool {
         !location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -199,7 +215,7 @@ struct NewPracticeSheet: View {
                     Text("Reminder (optional)")
                 }
             }
-            .navigationTitle(showsKindPicker ? "New Session" : (canCreatePropsDay ? "New Props Day" : "New Practice"))
+            .navigationTitle(sheetTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -217,7 +233,15 @@ struct NewPracticeSheet: View {
             }
         }
         .onAppear {
-            if !canCreatePractice && canCreatePropsDay { kind = .propsDay }
+            if let existing {
+                kind = existing.kind
+                date = existing.date
+                location = existing.location
+                focus = existing.focus
+                reminder = existing.reminder ?? ""
+            } else if !canCreatePractice && canCreatePropsDay {
+                kind = .propsDay
+            }
         }
         .presentationDetents([.medium, .large])
     }

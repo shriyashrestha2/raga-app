@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
 import { requireUser } from "../middleware/currentUser.js";
-import { canEditPracticeAttendance, canCreatePractice, canViewPracticeDetail } from "../permissions.js";
+import { canEditPracticeAttendance, canCreatePractice, canManagePractice, canViewPracticeDetail } from "../permissions.js";
 
 export const practicesRouter = Router();
 practicesRouter.use(requireUser);
@@ -60,6 +60,7 @@ practicesRouter.get("/", async (req, res) => {
   res.json(
     practices.map((p) => ({
       ...summarize(p, currentUserId),
+      canEdit: canManagePractice(role, p.kind),
       detail: canViewPracticeDetail(role, p.kind) ? practiceDetail(p) : undefined,
     }))
   );
@@ -83,6 +84,45 @@ practicesRouter.post("/", async (req, res) => {
   }
   const practice = await prisma.practice.create({ data: parsed.data });
   res.status(201).json(practice);
+});
+
+// `kind` is deliberately not editable: it decides who owns the session.
+const updatePracticeSchema = z.object({
+  date: z.coerce.date().optional(),
+  location: z.string().trim().min(1).optional(),
+  focus: z.string().trim().min(1).optional(),
+  reminder: z.string().nullable().optional(),
+});
+
+practicesRouter.patch("/:id", async (req, res) => {
+  const practice = await prisma.practice.findUnique({ where: { id: req.params.id } });
+  if (!practice) return res.status(404).json({ error: "Practice not found" });
+  if (!canManagePractice(req.currentUser!.role, practice.kind)) {
+    return res.status(403).json({ error: "You don't have access to this." });
+  }
+  const parsed = updatePracticeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.flatten() });
+  }
+  const updated = await prisma.practice.update({ where: { id: practice.id }, data: parsed.data });
+  res.json(updated);
+});
+
+// Takes the session's RSVPs and attendance with it. Practice plans survive,
+// just unlinked, since a captain may want to reuse the agenda.
+practicesRouter.delete("/:id", async (req, res) => {
+  const practice = await prisma.practice.findUnique({ where: { id: req.params.id } });
+  if (!practice) return res.status(404).json({ error: "Practice not found" });
+  if (!canManagePractice(req.currentUser!.role, practice.kind)) {
+    return res.status(403).json({ error: "You don't have access to this." });
+  }
+  await prisma.$transaction([
+    prisma.rsvp.deleteMany({ where: { practiceId: practice.id } }),
+    prisma.practiceAttendance.deleteMany({ where: { practiceId: practice.id } }),
+    prisma.practicePlan.updateMany({ where: { practiceId: practice.id }, data: { practiceId: null } }),
+    prisma.practice.delete({ where: { id: practice.id } }),
+  ]);
+  res.status(204).end();
 });
 
 const rsvpSchema = z

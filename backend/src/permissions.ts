@@ -171,6 +171,12 @@ export function canCreatePractice(role: RoleName, kind: PracticeKind): boolean {
   return false;
 }
 
+/** Editing/deleting follows creating: whoever may schedule a kind of session
+ * may change or cancel any session of that kind. */
+export function canManagePractice(role: RoleName, kind: PracticeKind): boolean {
+  return canCreatePractice(role, kind);
+}
+
 /** Per-dancer RSVP breakdown (name, response, decline reason) — Captain sees
  * it on every session; Production only sees it on PROPS_DAY sessions (the
  * ones they run), not on regular practices. Everyone still sees the

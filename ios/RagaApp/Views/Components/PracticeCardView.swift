@@ -5,8 +5,12 @@ struct PracticeCardView: View {
     let role: Role
     let onYes: () -> Void
     let onNo: () -> Void
+    /// Only the Practice tab passes these; Roundup's copy of the card has no menu.
+    var onEdit: (() -> Void)? = nil
+    var onDelete: (() -> Void)? = nil
 
     @State private var showingResponses = false
+    @State private var confirmingDelete = false
 
     private var total: Int { practice.rsvpYes + practice.rsvpNo }
 
@@ -29,6 +33,10 @@ struct PracticeCardView: View {
             HStack(alignment: .top, spacing: 16) {
                 dateBadge
                 details
+                if practice.canEdit, let onEdit, onDelete != nil {
+                    Spacer(minLength: 0)
+                    manageMenu(onEdit: onEdit)
+                }
             }
 
             if canRsvp { rsvpButtons }
@@ -38,6 +46,26 @@ struct PracticeCardView: View {
         .padding(Layout.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
+        .confirmationDialog("Delete this session?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete Session", role: .destructive) { onDelete?() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("\u{201C}\(practice.focus)\u{201D} will be removed for everyone, along with its RSVPs and attendance.")
+        }
+    }
+
+    private func manageMenu(onEdit: @escaping () -> Void) -> some View {
+        Menu {
+            Button(action: onEdit) { Label("Edit", systemImage: "pencil") }
+            Button(role: .destructive) { confirmingDelete = true } label: { Label("Delete", systemImage: "trash") }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.body.bold())
+                .foregroundStyle(.secondary)
+                .frame(width: 36, height: 36)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Session options")
     }
 
     private var dateBadge: some View {

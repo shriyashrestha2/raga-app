@@ -215,6 +215,8 @@ struct PracticeItem: Codable, Identifiable {
     let myRsvp: RsvpMine?
     let detail: [RsvpDetail]?
     let myAttendance: AttendanceStatus?
+    /// Whether the current user may edit or delete this session.
+    let canEdit: Bool
 }
 
 struct VideoItem: Codable, Identifiable {

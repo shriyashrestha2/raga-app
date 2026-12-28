@@ -32,6 +32,8 @@ npm run dev     # http://localhost:4000, auto-restarts on file changes
 | `GET /updates` | Roundup feed, pinned first then newest |
 | `GET /practices?userId=&role=` | Practice list with RSVP aggregates; `role=CAPTAIN` also returns a per-dancer `detail` breakdown |
 | `POST /practices` | Create a practice `{ date, location, focus, reminder? }` |
+| `PATCH /practices/:id` | Edit `{ date?, location?, focus?, reminder? }`. Captains: any session; Production: Props Days only |
+| `DELETE /practices/:id` | Same access as editing. Also removes the session's RSVPs and attendance |
 | `POST /practices/:id/rsvp` | `{ userId, response: "YES"|"NO", reason? }` — **`reason` is required when `response` is `"NO"`** (400 otherwise) |
 | `GET /videos?set=` | Video library, optionally filtered by set/song label |
 | `POST /videos` | Add a YouTube link `{ title, set, url, uploadedById, ... }` |

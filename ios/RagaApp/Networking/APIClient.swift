@@ -175,6 +175,21 @@ final class APIClient {
         let _: EmptyDecodable = try await post("practices", body: body, userId: userId)
     }
 
+    /// `reminder: nil` clears it. Like createPractice, callers reload afterward.
+    func updatePractice(id: String, date: Date, location: String, focus: String, reminder: String?, userId: String) async throws {
+        let body: [String: Any] = [
+            "date": ISO8601DateFormatter().string(from: date),
+            "location": location,
+            "focus": focus,
+            "reminder": reminder ?? NSNull(),
+        ]
+        let _: EmptyDecodable = try await patch("practices/\(id)", body: body, userId: userId)
+    }
+
+    func deletePractice(id: String, userId: String) async throws {
+        try await delete("practices/\(id)", userId: userId)
+    }
+
     func fetchVideos(set: String, userId: String) async throws -> [VideoItem] {
         try await get("videos", query: set == "All" ? [:] : ["set": set], userId: userId)
     }

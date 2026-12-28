@@ -239,6 +239,26 @@ final class AppState: ObservableObject {
         }
     }
 
+    func updatePractice(id: String, date: Date, location: String, focus: String, reminder: String?) async {
+        guard let userId = currentUserId else { return }
+        do {
+            try await APIClient.shared.updatePractice(id: id, date: date, location: location, focus: focus, reminder: reminder, userId: userId)
+            await loadPractices()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func deletePractice(id: String) async {
+        guard let userId = currentUserId else { return }
+        do {
+            try await APIClient.shared.deletePractice(id: id, userId: userId)
+            practices.removeAll { $0.id == id }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func submitRsvp(practiceId: String, response: RsvpResponse, reason: String?) async {
         guard let userId = currentUserId else { return }
         do {

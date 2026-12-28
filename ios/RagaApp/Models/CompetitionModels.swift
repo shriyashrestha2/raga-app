@@ -35,7 +35,7 @@ struct CompScheduleItemModel: Codable, Identifiable {
 struct CompetitionItem: Codable, Identifiable {
     let id: String
     let name: String
-    let date: Date
+    @DateOnly var date: Date
     let location: String?
     let financeSection: CompFinanceSectionModel?
     let productionSection: CompProductionSectionModel?

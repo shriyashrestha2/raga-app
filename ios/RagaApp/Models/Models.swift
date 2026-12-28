@@ -240,7 +240,7 @@ struct VideoItem: Codable, Identifiable {
 
 struct CalendarEventItem: Codable, Identifiable {
     let id: String
-    let date: Date
+    @DateOnly var date: Date
     let category: CalendarCategory
     let label: String
     let canEdit: Bool

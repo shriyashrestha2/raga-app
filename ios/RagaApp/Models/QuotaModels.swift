@@ -13,7 +13,7 @@ struct QuotaItem: Codable, Identifiable {
     /// Derived server-side from the sum of `contributions` — never set
     /// directly (see QuotaContribution).
     let currentValue: Double
-    let dueDate: Date?
+    @OptionalDateOnly var dueDate: Date?
     let user: AppUser
     let contributions: [QuotaContribution]
 }

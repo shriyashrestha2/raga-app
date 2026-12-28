@@ -275,7 +275,7 @@ final class APIClient {
         userId: String
     ) async throws -> CalendarEventItem {
         var body: [String: Any] = [
-            "date": ISO8601DateFormatter().string(from: date),
+            "date": date.dateOnlyString,
             "category": category.rawValue,
             "label": label,
             "visibleToRoles": visibleToRoles.map(\.rawValue),

@@ -10,7 +10,7 @@ struct CompApplicationCardView: View {
     }
 
     private var isPastDue: Bool {
-        isActionable && application.deadline < Date()
+        isActionable && application.deadline < Calendar.current.startOfDay(for: Date())
     }
 
     private var isUrgent: Bool {

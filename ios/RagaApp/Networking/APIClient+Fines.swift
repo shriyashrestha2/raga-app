@@ -15,7 +15,7 @@ extension APIClient {
         var body: [String: Any] = ["userId": targetUserId, "amountCents": amountCents, "reason": reason]
         if let status { body["status"] = status.rawValue }
         if let issuedAt { body["issuedAt"] = ISO8601DateFormatter().string(from: issuedAt) }
-        if let dueDate { body["dueDate"] = ISO8601DateFormatter().string(from: dueDate) }
+        if let dueDate { body["dueDate"] = dueDate.dateOnlyString }
         return try await post("fines", body: body, userId: userId)
     }
 

@@ -33,7 +33,7 @@ enum CompApplicationStatusType: String, Codable, CaseIterable {
 struct CompApplicationItem: Codable, Identifiable {
     let id: String
     let competitionName: String
-    let deadline: Date
+    @DateOnly var deadline: Date
     let status: CompApplicationStatusType
     let packetUrl: String?
     let notes: String?

@@ -6,19 +6,16 @@ struct FineCardView: View {
     var onSetStatus: (FineStatus) -> Void = { _ in }
     var onDelete: () -> Void = {}
 
+    @State private var confirmingDelete = false
+
     private var amountText: String {
         let dollars = Double(fine.amountCents) / 100.0
         return dollars.formatted(.currency(code: "USD"))
     }
 
-    // dueDate is stored as a UTC-midnight, date-only value (see backend's
-    // Fine.dueDate) — format in UTC so it doesn't shift a day earlier here
-    // for anyone west of UTC, matching the fix already applied server-side
-    // to the same value in fines.ts/scheduler.ts.
     private var dueDateText: String? {
         guard let dueDate = fine.dueDate, fine.status == .unpaid else { return nil }
-        let style = Date.FormatStyle(timeZone: TimeZone(identifier: "UTC")!).month(.abbreviated).day().year()
-        return "Due \(dueDate.formatted(style))"
+        return "Due \(dueDate.formatted(date: .abbreviated, time: .omitted))"
     }
 
     var body: some View {
@@ -83,18 +80,25 @@ struct FineCardView: View {
                         }
 
                         Button(role: .destructive) {
-                            onDelete()
+                            confirmingDelete = true
                         } label: {
                             Image(systemName: "trash")
                                 .font(.body)
                                 .foregroundStyle(.red)
                         }
+                        .accessibilityLabel("Delete fine")
                     }
                 }
             }
             .padding(14)
         }
         .cardStyle()
+        .confirmationDialog("Delete this fine?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete Fine", role: .destructive, action: onDelete)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("\(fine.user.name)'s \(amountText) fine will be removed for good. To keep a record, mark it Waived instead.")
+        }
     }
 
     private var statusBadge: some View {

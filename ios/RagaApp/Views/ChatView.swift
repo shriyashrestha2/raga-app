@@ -320,7 +320,11 @@ struct ChatView: View {
         draft = ""
         pendingAttachments = []
         Task {
-            await viewModel.send(content: content, attachments: attachments, userId: userId)
+            let sent = await viewModel.send(content: content, attachments: attachments, userId: userId)
+            guard !sent else { return }
+            // Put the message back, keeping anything typed in the meantime.
+            draft = draft.isEmpty ? content : content + "\n" + draft
+            pendingAttachments = attachments + pendingAttachments
         }
     }
 }

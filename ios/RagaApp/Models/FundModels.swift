@@ -8,6 +8,6 @@ struct FundItem: Codable, Identifiable {
     let id: String
     let amountCents: Int
     let source: String
-    let dateAdded: Date
+    @DateOnly var dateAdded: Date
     let createdBy: AppUser
 }

@@ -15,7 +15,7 @@ extension APIClient {
     func createCompApplication(competitionName: String, deadline: Date, assignedToId: String?, userId: String) async throws -> CompApplicationItem {
         var body: [String: Any] = [
             "competitionName": competitionName,
-            "deadline": ISO8601DateFormatter().string(from: deadline),
+            "deadline": deadline.dateOnlyString,
         ]
         if let assignedToId { body["assignedToId"] = assignedToId }
         return try await post("comp-applications", body: body, userId: userId)
@@ -42,7 +42,7 @@ extension APIClient {
     ) async throws -> CompApplicationItem {
         var body: [String: Any] = [:]
         if let competitionName { body["competitionName"] = competitionName }
-        if let deadline { body["deadline"] = ISO8601DateFormatter().string(from: deadline) }
+        if let deadline { body["deadline"] = deadline.dateOnlyString }
         if let status { body["status"] = status.rawValue }
         if let packetUrl { body["packetUrl"] = packetUrl }
         if let notes { body["notes"] = notes }

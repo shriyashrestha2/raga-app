@@ -37,15 +37,20 @@ final class ChatViewModel: ObservableObject {
         await loadPinned(userId: userId)
     }
 
-    func send(content: String, attachments: [ChatOutgoingAttachment], userId: String) async {
+    /// Returns whether the message went through, so the composer can put it
+    /// back if it didn't.
+    func send(content: String, attachments: [ChatOutgoingAttachment], userId: String) async -> Bool {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty || !attachments.isEmpty else { return }
+        guard !trimmed.isEmpty || !attachments.isEmpty else { return true }
         do {
             let created = try await APIClient.shared.sendChatMessage(content: trimmed, attachments: attachments, userId: userId)
-            messages.append(created)
+            // A poll may have already picked it up while the send was finishing.
+            if !messages.contains(where: { $0.id == created.id }) { messages.append(created) }
             errorMessage = nil
+            return true
         } catch {
             errorMessage = error.localizedDescription
+            return false
         }
     }
 

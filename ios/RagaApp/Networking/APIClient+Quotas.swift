@@ -22,7 +22,7 @@ extension APIClient {
             "targetValue": targetValue,
         ]
         if let dueDate {
-            body["dueDate"] = ISO8601DateFormatter().string(from: dueDate)
+            body["dueDate"] = dueDate.dateOnlyString
         }
         return try await post("quotas", body: body, userId: userId)
     }

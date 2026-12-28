@@ -12,7 +12,7 @@ extension APIClient {
         let body: [String: Any] = [
             "amountCents": amountCents,
             "source": source,
-            "dateAdded": ISO8601DateFormatter().string(from: dateAdded),
+            "dateAdded": dateAdded.dateOnlyString,
         ]
         return try await post("funds", body: body, userId: userId)
     }

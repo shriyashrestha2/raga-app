@@ -58,7 +58,7 @@ struct PropCostumeItemModel: Codable, Identifiable {
     let status: PropCostumeStatusType
     let rentalVendor: String?
     let rentalCostCents: Int?
-    let rentalDueDate: Date?
+    @OptionalDateOnly var rentalDueDate: Date?
     let notes: String?
     let assignments: [PropCostumeAssignmentModel]
 }

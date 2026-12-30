@@ -7,9 +7,14 @@ Node.js + TypeScript + Express API, using Prisma with SQLite for local dev
 
 ```sh
 npm install
-npm run seed    # (re)seeds the SQLite DB with demo data
+cp .env.example .env
+npx prisma migrate deploy   # creates the SQLite database
+npm run seed    # fills it with sample data (replaces anything already there)
 npm run dev     # http://localhost:4000, auto-restarts on file changes
 ```
+
+`npm run demo` skips all of that: it serves made-up data from a separate
+`prisma/demo.db` on port 4100, for the app's **RagaDemo** scheme.
 
 `npm run build && npm start` runs the compiled JS instead of `tsx`.
 
@@ -25,16 +30,19 @@ npm run dev     # http://localhost:4000, auto-restarts on file changes
 
 ## API
 
+Requests identify the user with an `x-user-id` header, which stands in for real login.
+This table covers the main endpoints; see `src/routes/` for the rest.
+
 | Endpoint | Notes |
 |---|---|
 | `GET /health` | Liveness check |
 | `GET /users` | Demo users (stand-in for accounts — see root README) |
-| `GET /updates` | Roundup feed, pinned first then newest |
-| `GET /practices?userId=&role=` | Practice list with RSVP aggregates; `role=CAPTAIN` also returns a per-dancer `detail` breakdown |
+| `GET /updates` | Roundup feed, newest first |
+| `GET /practices` | Practice list with RSVP counts; roles allowed to see it also get a per-dancer `detail` breakdown |
 | `POST /practices` | Create a practice `{ date, location, focus, reminder? }` |
 | `PATCH /practices/:id` | Edit `{ date?, location?, focus?, reminder? }`. Captains: any session; Production: Props Days only |
 | `DELETE /practices/:id` | Same access as editing. Also removes the session's RSVPs and attendance |
-| `POST /practices/:id/rsvp` | `{ userId, response: "YES"|"NO", reason? }` — **`reason` is required when `response` is `"NO"`** (400 otherwise) |
+| `POST /practices/:id/rsvp` | `{ response: "YES"|"NO", reason? }` — **`reason` is required when `response` is `"NO"`** (400 otherwise) |
 | `GET /videos?set=` | Video library, optionally filtered by set/song label |
 | `POST /videos` | Add a YouTube link `{ title, set, url, uploadedById, ... }` |
 | `GET /calendar` | Team calendar events (for the Roundup tab's mini calendar) |

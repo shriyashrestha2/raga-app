@@ -1,66 +1,79 @@
-# RU RAGA App
+# RU Raga
 
-Native iOS companion app for the team, built from `team-app-prd.md` and the
-[Figma prototype](https://www.figma.com/make/tD8aEU6htJEYEvPcrAAUBf/Create-clean-UI-prototype).
-Sits alongside Telegram as the team's single source of truth for the daily
-roundup, practice RSVPs, and the practice video library.
+An iOS app for running a college dance team: scheduling practices, tracking who's
+coming and who showed up, and keeping announcements and team finances in one place.
 
-## Structure
+<p>
+  <img src="docs/screenshots/roundup.png" width="200" alt="Roundup: team calendar with color-coded events">
+  <img src="docs/screenshots/practice.png" width="200" alt="Practice: upcoming sessions with RSVP counts">
+  <img src="docs/screenshots/attendance.png" width="200" alt="Attendance: each member marked present, absent or late">
+  <img src="docs/screenshots/finance.png" width="200" alt="Finance: fundraising total and breakdown by source">
+</p>
 
-- `backend/` — Node.js + TypeScript + Express + Prisma (SQLite for local dev) API.
-  Also hosts the (currently disabled) Telegram bot that ingests roundup posts.
-- `ios/` — SwiftUI iOS app (XcodeGen-managed project), matching the Figma prototype's
-  Roundup / Practice / Videos tabs and maroon RU RAGA branding.
+*All names and numbers shown are made up.*
 
-## Quickstart
+## Features
 
-### 1. Backend
+- **Practices and RSVPs.** Captains schedule, edit and delete sessions. Dancers answer in
+  one tap, and declining requires a short reason so captains can plan around it.
+- **Attendance.** Mark everyone present, then tap the exceptions to absent or late.
+- **Roundup.** A color-coded calendar and feed for practices, events, tasks and announcements.
+- **Finance.** Fundraising totals, each dancer's quota progress, and fines.
+- **Role-based access.** Seven roles, from captain to newbie, each with its own
+  permissions. The API checks them on every restricted action, and the app only shows
+  the tools a role can use.
+
+## Built with
+
+| | |
+|---|---|
+| **iOS app** | Swift, SwiftUI, async/await, iOS 17+, XcodeGen |
+| **API** | TypeScript, Node.js, Express 5, Zod |
+| **Database** | Prisma with SQLite |
+| **UI walkthrough** | XCUITest |
+
+## Try it
+
+You'll need a Mac with Xcode, Node.js, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+**1. Start the API with demo data**
 
 ```sh
 cd backend
 npm install
-npm run seed   # populates SQLite with demo data matching the prototype
-npm run dev    # starts the API on http://localhost:4000
+npm run demo
 ```
 
-See `backend/README.md` for the full API reference and how to turn on real
-Telegram ingestion once you have a bot token.
-
-### 2. iOS app
+**2. Open the app**
 
 ```sh
 cd ios
-xcodegen generate   # only needed after project.yml changes, or on first checkout
+xcodegen generate
 open RagaApp.xcodeproj
 ```
 
-Run the `RagaApp` scheme on any iOS 17+ Simulator. The app talks to
-`http://localhost:4000` (the Simulator shares the Mac's network stack, so this
-works with no extra setup). To run on a physical device instead, change
-`APIClient.baseURL` in `ios/RagaApp/Networking/APIClient.swift` to your Mac's
-LAN IP.
+Choose the **RagaDemo** scheme and an iPhone simulator, then press Run. The app opens
+signed in as a made-up captain.
 
-## Current scope / what's real vs. mocked
+For regular development with your own database, see [`backend/README.md`](backend/README.md)
+and use the **RagaApp** scheme.
 
-- **Practice + RSVP**: fully real — backed by the Express API and SQLite.
-  Declining ("No") requires a short reason, per the team's decision on the
-  PRD's open question; captains see the full per-dancer breakdown, dancers
-  see aggregate counts only.
-- **Video library**: fully real — YouTube links + set/song labels, filterable
-  by set, stored in the database. In-app upload/recording and timestamped
-  comments are still open questions from the PRD and aren't built yet.
-- **Roundup**: reads from the database, seeded with sample posts that mirror
-  the prototype. Live Telegram ingestion is scaffolded but **disabled by
-  default** — there's no bot token yet. See `backend/README.md` to turn it on.
-- **Roles**: no login yet. A visible toggle (matching the Figma prototype)
-  switches the whole app between the "dancer" and "captain" demo users. Real
-  per-user accounts are a follow-up.
+## Project layout
 
-## Known follow-ups (from the PRD's open questions)
+- `ios/RagaApp/` – the SwiftUI app: `Views`, `ViewModels`, `Models` and `Networking`
+- `ios/DemoUITests/` – a UI test that walks through the main features
+- `backend/src/` – the API; `permissions.ts` holds the rules for each role
+- `backend/prisma/` – database schema, migrations and demo data
+- `team-app-prd.md` – the original product requirements
 
-- Public Telegram channel vs. private group, and the exact captain/hashtag
-  filtering rules — needs a real bot + channel to finalize.
-- Whether Telegram media (images/video) should also surface in the roundup.
-- In-app video recording vs. upload-only; timestamped video comments.
-- Push notifications — deferred to post-MVP per the PRD.
-- Real accounts/auth to replace the dev role toggle.
+## Status
+
+This is a working prototype that runs locally. Before a real team could use it:
+
+- **Sign-in:** there's no secure login yet. A profile switcher stands in for it, and the
+  API trusts the user ID the app sends.
+- **Hosting:** the API runs on your own machine.
+
+Chat, a video library, practice planning, props and costumes, and competition tools are
+partly built and switched off in `ios/RagaApp/FeatureFlags.swift` while the core features
+are finished.

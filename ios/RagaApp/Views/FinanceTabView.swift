@@ -27,6 +27,8 @@ enum FinanceSubTab: String, CaseIterable, Identifiable {
 /// their own quota/fines.
 struct FinanceTabView: View {
     @EnvironmentObject private var appState: AppState
+    let funds: FundsViewModel
+    let quotas: QuotasViewModel
     @State private var subTab: FinanceSubTab = .fundraising
 
     private var visibleSubTabs: [FinanceSubTab] {
@@ -50,7 +52,7 @@ struct FinanceTabView: View {
             Group {
                 switch subTab {
                 case .fundraising: fundraisingContent
-                case .quotas: QuotasView()
+                case .quotas: QuotasView(viewModel: quotas)
                 case .fines: finesContent
                 }
             }
@@ -62,7 +64,7 @@ struct FinanceTabView: View {
 
     private var fundraisingContent: some View {
         ScrollView {
-            FundraisingSectionView()
+            FundraisingSectionView(viewModel: funds)
                 .padding(16)
         }
     }

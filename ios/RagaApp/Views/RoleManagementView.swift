@@ -29,9 +29,10 @@ struct RoleManagementView: View {
                 List {
                     Section {
                         ForEach(appState.users) { member in
-                            RoleManagementRow(member: member, isUpdating: viewModel.isUpdating) { newRole in
+                            RoleManagementRow(member: member, showsSpinner: viewModel.slowUpdateMemberId == member.id) { newRole in
                                 pendingChange = PendingRoleChange(member: member, newRole: newRole)
                             }
+                            .disabled(viewModel.isUpdating)
                         }
                     } footer: {
                         Text("Changing a member's role updates what they can see and edit across the app immediately.")
@@ -102,7 +103,7 @@ struct RoleManagementView: View {
 
 private struct RoleManagementRow: View {
     let member: AppUser
-    let isUpdating: Bool
+    let showsSpinner: Bool
     let onSelectRole: (Role) -> Void
 
     var body: some View {
@@ -123,7 +124,7 @@ private struct RoleManagementRow: View {
 
             Spacer(minLength: 0)
 
-            if isUpdating {
+            if showsSpinner {
                 ProgressView()
                     .controlSize(.small)
             } else {

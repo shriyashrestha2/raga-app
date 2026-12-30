@@ -10,7 +10,7 @@ import SwiftUI
 /// rather than pushed, so it deliberately has no navigationTitle of its own.
 struct QuotasView: View {
     @EnvironmentObject private var appState: AppState
-    @StateObject private var viewModel = QuotasViewModel()
+    @ObservedObject var viewModel: QuotasViewModel
     @State private var showingNewQuota = false
 
     private var canManage: Bool {

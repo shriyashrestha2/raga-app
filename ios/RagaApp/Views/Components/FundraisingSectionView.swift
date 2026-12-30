@@ -7,7 +7,7 @@ import SwiftUI
 /// chairs/Captains can log a new fund.
 struct FundraisingSectionView: View {
     @EnvironmentObject private var appState: AppState
-    @StateObject private var viewModel = FundsViewModel()
+    @ObservedObject var viewModel: FundsViewModel
     @State private var showingNewFund = false
 
     private var canManage: Bool {
@@ -46,7 +46,7 @@ struct FundraisingSectionView: View {
                     title: "No funds logged yet",
                     message: canManage ? "Log the first fund below." : "Fundraising totals will show up here once logged."
                 )
-            } else {
+            } else if !viewModel.funds.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Total Raised")
                         .font(.caption)

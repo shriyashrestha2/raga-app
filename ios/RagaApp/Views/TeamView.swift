@@ -5,6 +5,10 @@ import SwiftUI
 /// FeatureFlags; rows that aren't available simply don't render.
 struct TeamView: View {
     @EnvironmentObject private var appState: AppState
+    /// Owned here and loaded with the menu, so Finance opens with its numbers
+    /// already in place instead of flashing $0.00 and a blank quota list.
+    @StateObject private var funds = FundsViewModel()
+    @StateObject private var quotas = QuotasViewModel()
 
     private var showsProduction: Bool {
         guard FeatureFlags.propsCostumes, let mode = appState.capabilities?.propsCostumes.mode else { return false }
@@ -22,7 +26,7 @@ struct TeamView: View {
                 if FeatureFlags.finance {
                     Section("Finance") {
                         NavigationLink {
-                            FinanceTabView()
+                            FinanceTabView(funds: funds, quotas: quotas)
                                 .navigationTitle("Finance")
                                 .navigationBarTitleDisplayMode(.inline)
                                 .background(Color("AppBackground"))
@@ -46,6 +50,12 @@ struct TeamView: View {
                 Section("Team") { teamRows }
             }
             .listRowSpacing(12)
+        }
+        .task(id: appState.capabilities?.fundraising.canViewAny) {
+            guard FeatureFlags.finance, let userId = appState.currentUserId,
+                  let canViewFunds = appState.capabilities?.fundraising.canViewAny else { return }
+            await quotas.load(userId: userId)
+            if canViewFunds { await funds.load(userId: userId) }
         }
     }
 

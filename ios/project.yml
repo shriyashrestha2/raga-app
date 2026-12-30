@@ -33,6 +33,17 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  DemoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: DemoUITests
+    dependencies:
+      - target: RagaApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ruraga.DemoUITests
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   RagaApp:
     build:
@@ -40,3 +51,15 @@ schemes:
         RagaApp: all
     run:
       config: Debug
+  RagaDemo:
+    build:
+      targets:
+        RagaApp: [run, test]
+        DemoUITests: [test]
+    run:
+      config: Debug
+      commandLineArguments:
+        "-demo": true
+    test:
+      config: Debug
+      targets: [DemoUITests]

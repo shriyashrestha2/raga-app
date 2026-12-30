@@ -239,8 +239,11 @@ struct NewPracticeSheet: View {
                 location = existing.location
                 focus = existing.focus
                 reminder = existing.reminder ?? ""
-            } else if !canCreatePractice && canCreatePropsDay {
-                kind = .propsDay
+            } else {
+                if !canCreatePractice && canCreatePropsDay { kind = .propsDay }
+                #if DEBUG
+                if DemoMode.isOn { date = DemoMode.newSessionDate }
+                #endif
             }
         }
         .presentationDetents([.medium, .large])

@@ -15,10 +15,16 @@ final class LocalNotificationService: NSObject, UNUserNotificationCenterDelegate
     }
 
     func requestAuthorization() {
+        #if DEBUG
+        if DemoMode.isOn { return }
+        #endif
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
     }
 
     func notify(title: String, body: String) {
+        #if DEBUG
+        if DemoMode.isOn { return }
+        #endif
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body

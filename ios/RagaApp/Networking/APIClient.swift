@@ -26,7 +26,12 @@ final class APIClient {
     /// Backend runs locally for this build (see backend/README.md). The iOS
     /// Simulator shares the Mac's network stack, so `localhost` resolves.
     /// A physical device needs the Mac's LAN IP here instead.
-    var baseURL = URL(string: "http://localhost:4000")!
+    var baseURL: URL = {
+        #if DEBUG
+        if DemoMode.isOn { return DemoMode.baseURL }
+        #endif
+        return URL(string: "http://localhost:4000")!
+    }()
 
     private let decoder: JSONDecoder = {
         let decoder = JSONDecoder()

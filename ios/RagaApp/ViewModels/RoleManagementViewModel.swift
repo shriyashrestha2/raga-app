@@ -8,13 +8,24 @@ import Foundation
 @MainActor
 final class RoleManagementViewModel: ObservableObject {
     @Published var isUpdating = false
+    /// The member whose row shows a spinner: only set once a change has been
+    /// running long enough to need one.
+    @Published private(set) var slowUpdateMemberId: String?
     @Published var errorMessage: String?
 
     @discardableResult
     func changeRole(memberId: String, to newRole: Role, actingUserId: String) async -> Bool {
         isUpdating = true
         errorMessage = nil
-        defer { isUpdating = false }
+        let spinner = Task {
+            try await Task.sleep(for: .milliseconds(400))
+            slowUpdateMemberId = memberId
+        }
+        defer {
+            spinner.cancel()
+            slowUpdateMemberId = nil
+            isUpdating = false
+        }
         do {
             try await APIClient.shared.updateUserRole(memberId: memberId, newRole: newRole, actingUserId: actingUserId)
             return true

@@ -81,7 +81,7 @@ struct RootView: View {
                 case .practice: PracticeView()
                 case .chat: ChatView(isComposerFocused: $chatComposerFocused)
                 case .videos: VideosView()
-                case .team: TeamView()
+                case .team: TeamView().id(appState.currentUserId)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -101,11 +101,18 @@ private struct TopHeaderView: View {
     @State private var showingLogOutConfirm = false
     @State private var showingProfileSwitcher = false
 
+    private var season: String {
+        #if DEBUG
+        if DemoMode.isOn { return DemoMode.season }
+        #endif
+        return "Fall 2026"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .lastTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("RU RAGA · Fall 2026")
+                    Text("RU RAGA · \(season)")
                         .font(.caption2)
                         .fontWeight(.semibold)
                         .foregroundStyle(.white.opacity(0.7))

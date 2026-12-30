@@ -2,12 +2,12 @@
 /// from the app without deleting its code.
 /// Always on: Roundup, Practice, Attendance, Team Roster, Role Management.
 enum FeatureFlags {
-    static let chat = true
-    static let videos = true
+    static let chat = false
+    static let videos = false
     static let aiAssistant = false
-    static let practicePlanner = true
+    static let practicePlanner = false
     static let finance = true
-    static let propsCostumes = true
-    static let compApplications = true
-    static let competitionDashboard = true
+    static let propsCostumes = false
+    static let compApplications = false
+    static let competitionDashboard = false
 }

@@ -23,6 +23,9 @@ final class AppState: ObservableObject {
 
     init() {
         currentUserId = UserDefaults.standard.string(forKey: Self.loggedInUserIdKey)
+        #if DEBUG
+        if DemoMode.isOn { currentUserId = DemoMode.userId }
+        #endif
         if let currentUserId {
             LocalNotificationService.shared.requestAuthorization()
             notificationPoller.start(userId: currentUserId)
